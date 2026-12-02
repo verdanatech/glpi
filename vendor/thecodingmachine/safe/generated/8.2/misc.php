@@ -14,7 +14,11 @@ use Safe\Exceptions\MiscException;
 function define(string $constant_name, $value, bool $case_insensitive = false): void
 {
     error_clear_last();
-    $safeResult = \define($constant_name, $value, $case_insensitive);
+    if ($case_insensitive) {
+        $safeResult = \define($constant_name, $value, $case_insensitive);
+    } else {
+        $safeResult = \define($constant_name, $value);
+    }
     if ($safeResult === false) {
         throw MiscException::createFromPhpError();
     }

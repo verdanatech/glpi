@@ -3,6 +3,10 @@
 The present file will list all changes made to the project; according to the
 [Keep a Changelog](http://keepachangelog.com/) project.
 
+## [1.2.6] - 2026-11-25
+
+Add custom_name on PDU plugs
+
 ## [1.2.5] - 2026-09-01
 Fix PDU conversion
 

@@ -18,12 +18,16 @@ use Deprecated;
 use Generator;
 use InvalidArgumentException;
 use RuntimeException;
+use SplFileInfo;
 use SplFileObject;
 use Stringable;
 use Throwable;
+use TypeError;
 
 use function filter_var;
-use function get_class;
+use function get_resource_type;
+use function gettype;
+use function is_resource;
 use function rawurlencode;
 use function sprintf;
 use function str_replace;
@@ -40,7 +44,7 @@ use const STREAM_FILTER_WRITE;
 /**
  * An abstract class to enable CSV document loading.
  */
-abstract class AbstractCsv implements ByteSequence
+abstract class AbstractCsv implements ByteSequence, Stringable
 {
     protected const STREAM_FILTER_MODE = STREAM_FILTER_READ;
 
@@ -48,7 +52,9 @@ abstract class AbstractCsv implements ByteSequence
     protected array $stream_filters = [];
     protected ?Bom $input_bom = null;
     protected ?Bom $output_bom = null;
+    /** @var non-empty-string */
     protected string $delimiter = ',';
+    /** @var non-empty-string */
     protected string $enclosure = '"';
     protected string $escape = '\\';
     protected bool $is_input_bom_included = false;
@@ -80,41 +86,61 @@ abstract class AbstractCsv implements ByteSequence
     }
 
     /**
-     * Returns a new instance from a SplFileObject.
+     * @param SplFileInfo|string $path an SPL file object, a file path or a stream URI
+     * @param non-empty-string $mode the file path open mode
+     * @param resource|null $context the resource context used with a file path or a SplFileInfo object
+     *
+     * @throws UnavailableStream
      */
-    public static function createFromFileObject(SplFileObject $file): static
+    public static function fromPath(SplFileInfo|string $path, string $mode = 'r', $context = null): static
     {
-        return new static($file);
+        if ($path instanceof SplFileObject) {
+            $path = $path->getPathname();
+        }
+
+        return static::from(filename: $path, mode: $mode, context: $context);
     }
 
     /**
      * Returns a new instance from a PHP resource stream.
      *
-     * @param resource $stream
+     * @param SplFileObject|resource $stream
+     *
+     * @throws UnavailableStream
      */
-    public static function createFromStream($stream): static
+    public static function fromStream($stream): static
     {
-        return new static(Stream::createFromResource($stream));
+        if (!$stream instanceof SplFileObject) {
+            is_resource($stream) || throw new TypeError('Argument passed must be a stream resource or an SplFileObject instance, '.gettype($stream).' given.');
+            'stream' === ($type = get_resource_type($stream)) || throw new TypeError('Argument passed must be a stream resource or an SplFileObject instance, '.$type.' resource given');
+        }
+
+        return static::from(filename: $stream);
     }
 
     /**
      * Returns a new instance from a string.
      */
-    public static function createFromString(Stringable|string $content = ''): static
+    public static function fromString(Stringable|string $content = ''): static
     {
-        return new static(Stream::createFromString($content));
+        return new static(document: Stream::fromString($content));
     }
 
     /**
      * Returns a new instance from a file path.
      *
-     * @param resource|null $context the resource context
+     * @param SplFileInfo|SplFileObject|resource|string $filename an SPL file object, a resource stream or a file path
+     * @param non-empty-string $mode the file path open mode used with a file path or a SplFileInfo object
+     * @param resource|null $context the resource context used with a file pathor a SplFileInfo object
      *
      * @throws UnavailableStream
      */
-    public static function createFromPath(string $path, string $open_mode = 'r+', $context = null): static
+    public static function from($filename, string $mode = 'r+', $context = null): static
     {
-        return new static(Stream::createFromPath($path, $open_mode, $context));
+        return new static($filename instanceof SplFileObject
+            ? $filename
+            : Stream::from($filename, $mode, $context)
+        );
     }
 
     /**
@@ -154,7 +180,7 @@ abstract class AbstractCsv implements ByteSequence
      */
     public function getOutputBOM(): string
     {
-        return $this->output_bom?->value ?? '';
+        return $this->output_bom->value ?? '';
     }
 
     /**
@@ -167,7 +193,7 @@ abstract class AbstractCsv implements ByteSequence
             $this->input_bom = Bom::tryFromSequence($this->document);
         }
 
-        return $this->input_bom?->value ?? '';
+        return $this->input_bom->value ?? '';
     }
 
     /**
@@ -218,6 +244,8 @@ abstract class AbstractCsv implements ByteSequence
      * Returns the CSV document as a Generator of string chunk.
      *
      * @throws Exception if the number of bytes is less than 1
+     *
+     * @return Generator<int, string>
      */
     public function chunk(int $length): Generator
     {
@@ -266,10 +294,12 @@ abstract class AbstractCsv implements ByteSequence
             HttpHeaders::forFileDownload($filename, 'text/csv');
         }
 
-        $bomOutputLength = 0;
+        $bytes = 0;
+        $output = new SplFileObject('php://output', 'wb');
         if (null !== $this->output_bom) {
-            echo $this->output_bom->value;
-            $bomOutputLength = $this->output_bom->length();
+            $newBytes = $output->fwrite($this->output_bom->value);
+            false !== $newBytes || throw new RuntimeException('Unable to read the document.');
+            $bytes += $newBytes;
         }
 
         $this->getInputBOM();
@@ -277,16 +307,17 @@ abstract class AbstractCsv implements ByteSequence
         $this->document->setFlags(0);
         $this->is_input_bom_included || -1 < $this->document->fseek($this->input_bom?->length() ?? 0) || throw new RuntimeException('Unable to seek the document.');
 
-        $documentOutputLength = 0;
         while (!$this->document->eof()) {
             $chunk = $this->document->fread(8192);
             false !== $chunk || throw new RuntimeException('Unable to read the document.');
-            $documentOutputLength += strlen($chunk);
-            echo $chunk;
-            flush();
+            $newBytes = $output->fwrite($chunk);
+            false !== $newBytes || throw new RuntimeException('Unable to read the document.');
+            $bytes += $newBytes;
+
+            $output->fflush();
         }
 
-        return $bomOutputLength + $documentOutputLength;
+        return $bytes;
     }
 
     /**
@@ -409,7 +440,7 @@ abstract class AbstractCsv implements ByteSequence
      */
     public function appendStreamFilterOnRead(string $filtername, mixed $params = null): static
     {
-        $this->document instanceof Stream || throw UnavailableFeature::dueToUnsupportedStreamFilterApi(get_class($this->document));
+        $this->document instanceof Stream || throw UnavailableFeature::dueToUnsupportedStreamFilterApi($this->document::class);
 
         $this->document->appendFilter($filtername, STREAM_FILTER_READ, $params);
         $this->stream_filters[$filtername] = true;
@@ -427,7 +458,7 @@ abstract class AbstractCsv implements ByteSequence
      */
     public function appendStreamFilterOnWrite(string $filtername, mixed $params = null): static
     {
-        $this->document instanceof Stream || throw UnavailableFeature::dueToUnsupportedStreamFilterApi(get_class($this->document));
+        $this->document instanceof Stream || throw UnavailableFeature::dueToUnsupportedStreamFilterApi($this->document::class);
 
         $this->document->appendFilter($filtername, STREAM_FILTER_WRITE, $params);
         $this->stream_filters[$filtername] = true;
@@ -445,9 +476,9 @@ abstract class AbstractCsv implements ByteSequence
      */
     public function prependStreamFilterOnWrite(string $filtername, mixed $params = null): static
     {
-        $this->document instanceof Stream || throw UnavailableFeature::dueToUnsupportedStreamFilterApi(get_class($this->document));
+        $this->document instanceof Stream || throw UnavailableFeature::dueToUnsupportedStreamFilterApi($this->document::class);
 
-        $this->document->prependFilter($filtername, STREAM_FILTER_READ, $params);
+        $this->document->prependFilter($filtername, STREAM_FILTER_WRITE, $params);
         $this->stream_filters[$filtername] = true;
         $this->resetProperties();
         $this->input_bom = null;
@@ -463,7 +494,7 @@ abstract class AbstractCsv implements ByteSequence
      */
     public function prependStreamFilterOnRead(string $filtername, mixed $params = null): static
     {
-        $this->document instanceof Stream || throw UnavailableFeature::dueToUnsupportedStreamFilterApi(get_class($this->document));
+        $this->document instanceof Stream || throw UnavailableFeature::dueToUnsupportedStreamFilterApi($this->document::class);
 
         $this->document->prependFilter($filtername, STREAM_FILTER_READ, $params);
         $this->stream_filters[$filtername] = true;
@@ -476,7 +507,7 @@ abstract class AbstractCsv implements ByteSequence
     /**
      * DEPRECATION WARNING! This method will be removed in the next major point release.
      *
-     * @deprecated since version 9.7.0
+     * @deprecated since version 9.7.0, use League\Csv\AbstractCsv::supportsStreamFilterOnRead() or League\Csv\AbstractCsv::supportsStreamFilterOnWrite() instead
      * @see AbstractCsv::supportsStreamFilterOnRead
      * @see AbstractCsv::supportsStreamFilterOnWrite
      * @codeCoverageIgnore
@@ -492,7 +523,7 @@ abstract class AbstractCsv implements ByteSequence
     /**
      * DEPRECATION WARNING! This method will be removed in the next major point release.
      *
-     * @deprecated since version 9.7.0
+     * @deprecated since version 9.7.0, use League\Csv\AbstractCsv::supportsStreamFilterOnRead() or League\Csv\AbstractCsv::supportsStreamFilterOnWrite() instead
      * @see AbstractCsv::supportsStreamFilterOnRead
      * @see AbstractCsv::supportsStreamFilterOnWrite
      * @codeCoverageIgnore
@@ -510,7 +541,7 @@ abstract class AbstractCsv implements ByteSequence
      *
      * DEPRECATION WARNING! This method will be removed in the next major point release
      *
-     * @deprecated since version 9.7.0
+     * @deprecated since version 9.7.0, use League\Csv\AbstractCsv::toString() instead
      * @see AbstractCsv::toString
      * @codeCoverageIgnore
      */
@@ -523,7 +554,7 @@ abstract class AbstractCsv implements ByteSequence
     /**
      * DEPRECATION WARNING! This method will be removed in the next major point release.
      *
-     * @deprecated since version 9.1.0
+     * @deprecated since version 9.1.0, use League\Csv\AbstractCsv::toString() instead
      * @see AbstractCsv::toString
      * @codeCoverageIgnore
      *
@@ -547,7 +578,7 @@ abstract class AbstractCsv implements ByteSequence
      *
      * Adapted from Symfony\Component\HttpFoundation\ResponseHeaderBag::makeDisposition
      *
-     * @deprecated since version 9.17.0
+     * @deprecated since version 9.17.0, the method no longer affect the outcome of the class, use League\Csv\HttpHeaders::forFileDownload instead
      * @see https://tools.ietf.org/html/rfc6266#section-4.3
      */
     #[Deprecated(message:'the method no longer affect the outcome of the class, use League\Csv\HttpHeaders::forFileDownload instead', since:'league/csv:9.17.0')]
@@ -581,7 +612,7 @@ abstract class AbstractCsv implements ByteSequence
      * DEPRECATION WARNING! This method will be removed in the next major point release.
      *
      * @codeCoverageIgnore
-     * @deprecated since version 9.18.0
+     * @deprecated since version 9.18.0, use League\Csv\AbstractCsv::download() instead
      * @see AbstractCsv::download()
      *
      * Outputs all data on the CSV file.
@@ -603,7 +634,7 @@ abstract class AbstractCsv implements ByteSequence
     /**
      * DEPRECATION WARNING! This method will be removed in the next major point release.
      * @codeCoverageIgnore
-     * @deprecated since version 9.22.0
+     * @deprecated since version 9.22.0, use League\Csv\AbstractCsv::appendStreamFilterOnRead() or League\Csv\AbstractCsv::prependStreamFilterOnRead() instead
      * @see AbstractCsv::appendStreamFilterOnRead()
      * @see AbstractCsv::appendStreamFilterOnWrite()
      *
@@ -620,5 +651,66 @@ abstract class AbstractCsv implements ByteSequence
         }
 
         return $this->appendStreamFilterOnWrite($filtername, $params);
+    }
+
+    /**
+     * DEPRECATION WARNING! This method will be removed in the next major point release.
+     * @codeCoverageIgnore
+     * @deprecated since version 9.27.0, use League\Csv\AbstractCsv::from() or League\Csv\AbstractCsv::fromStream() instead
+     *
+     * Returns a new instance from a SplFileObject.
+     */
+    #[Deprecated(message:'use League\Csv\AbstractCsv::from() or League\Csv\AbstractCsv::fromStream() instead', since:'league/csv:9.27.0')]
+    public static function createFromFileObject(SplFileObject $file): static
+    {
+        return new static($file);
+    }
+
+    /**
+     * DEPRECATION WARNING! This method will be removed in the next major point release.
+     * @codeCoverageIgnore
+     * @deprecated since version 9.27.0, use League\Csv\AbstractCsv::from() or League\Csv\AbstractCsv::fromStream() instead
+     *
+     * Returns a new instance from a PHP resource stream.
+     *
+     * @param resource $stream
+     */
+    #[Deprecated(message:'use League\Csv\AbstractCsv::from() or League\Csv\AbstractCsv::fromStream() instead', since:'league/csv:9.27.0')]
+    public static function createFromStream($stream): static
+    {
+        is_resource($stream) || throw new TypeError('Argument passed must be a stream resource or a string, '.gettype($stream).' given.');
+
+        return new static(Stream::from($stream));
+    }
+
+    /**
+     * DEPRECATION WARNING! This method will be removed in the next major point release.
+     * @codeCoverageIgnore
+     * @deprecated since version 9.27.0, use League\Csv\AbstractCsv::fromString() instead
+     *
+     * Returns a new instance from a string.
+     */
+    #[Deprecated(message:'use League\Csv\AbstractCsv::fromString() instead', since:'league/csv:9.27.0')]
+    public static function createFromString(Stringable|string $content = ''): static
+    {
+        return self::fromString($content);
+    }
+
+    /**
+     * DEPRECATION WARNING! This method will be removed in the next major point release.
+     * @codeCoverageIgnore
+     * @deprecated since version 9.27.0, use League\Csv\AbstractCsv::from() or use League\Csv\AbstractCsv::fromPath() instead
+     *
+     * Returns a new instance from a file path.
+     *
+     * @param non-empty-string $open_mode
+     * @param resource|null $context the resource context
+     *
+     * @throws UnavailableStream
+     */
+    #[Deprecated(message:'use League\Csv\AbstractCsv::from() or use League\Csv\AbstractCsv::fromPath() instead', since:'league/csv:9.27.0')]
+    public static function createFromPath(string $path, string $open_mode = 'r+', $context = null): static
+    {
+        return new static(Stream::from($path, $open_mode, $context));
     }
 }

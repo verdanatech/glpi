@@ -11,6 +11,7 @@
 
 namespace Symfony\Component\Serializer\Normalizer;
 
+use Doctrine\Persistence\Proxy as DoctrineProxy;
 use Symfony\Component\PropertyAccess\Exception\NoSuchIndexException;
 use Symfony\Component\PropertyAccess\Exception\NoSuchPropertyException;
 use Symfony\Component\PropertyAccess\Exception\UninitializedPropertyException;
@@ -259,6 +260,11 @@ abstract class AbstractObjectNormalizer extends AbstractNormalizer
             return $this->attributesCache[$key];
         }
 
+        if (1000 < \count($this->attributesCache)) {
+            // stop memory leak if there are many keys
+            $this->attributesCache = \array_slice($this->attributesCache, 500, null, true);
+        }
+
         $allowedAttributes = $this->getAllowedAttributes($object, $context, true);
 
         if (false !== $allowedAttributes) {
@@ -337,7 +343,6 @@ abstract class AbstractObjectNormalizer extends AbstractNormalizer
 
         unset($context['_union_member']);
 
-        $allowedAttributes = $this->getAllowedAttributes($type, $context, true);
         $normalizedData = $this->prepareForDenormalization($data);
         $extraAttributes = [];
 
@@ -358,6 +363,43 @@ abstract class AbstractObjectNormalizer extends AbstractNormalizer
         }
 
         $normalizedData = $nestedData + $normalizedData;
+
+        // Nested discriminator maps pick the class one level at a time
+        $visitedClasses = [$mappedClass => true];
+        while (!isset($visitedClasses[$nextClass = $this->getMappedClass($normalizedData, $mappedClass, $format, $context)])) {
+            $visitedClasses[$nextClass] = true;
+            $mappedClass = $nextClass;
+        }
+
+        $allowedAttributes = $this->getAllowedAttributes($mappedClass, $context, true);
+        $excludedTypeProperties = [];
+
+        if (false !== $allowedAttributes && null !== $this->classDiscriminatorResolver) {
+            $typeProperties = [];
+
+            if (null !== $mapping = $this->classDiscriminatorResolver->getMappingForMappedObject($mappedClass)) {
+                $typeProperties[] = $mapping->getTypeProperty();
+            }
+
+            foreach ([$mappedClass => $mappedClass] + class_parents($mappedClass) + class_implements($mappedClass) as $declaringClass) {
+                if (is_a($declaringClass, $type, true) && null !== $mapping = $this->classDiscriminatorResolver->getMappingForClass($declaringClass)) {
+                    $allowedAttributes[] = $typeProperties[] = $mapping->getTypeProperty();
+                }
+            }
+
+            // A type property is read to pick the class, but it's written only when the metadata of the class allows it
+            $groups = $this->getGroups($context);
+
+            foreach ($typeProperties as $typeProperty) {
+                $attributeMetadata = $this->getAttributeMetadata($mappedClass, $typeProperty);
+
+                if ($attributeMetadata && ($attributeMetadata->isIgnored() || ($groups && $attributeMetadata->getGroups() && !array_intersect(array_merge($attributeMetadata->getGroups(), ['*']), $groups)))) {
+                    $excludedTypeProperties[$typeProperty] = true;
+                }
+            }
+
+            $allowedAttributes = array_diff($allowedAttributes, array_keys($excludedTypeProperties));
+        }
 
         $originalNormalizedData = $normalizedData;
         $object = $this->instantiateObject($normalizedData, $mappedClass, $context, new \ReflectionClass($mappedClass), $allowedAttributes, $format);
@@ -393,14 +435,18 @@ abstract class AbstractObjectNormalizer extends AbstractNormalizer
             $attributeContext = $this->getAttributeDenormalizationContext($resolvedClass, $attribute, $context);
 
             if ((false !== $allowedAttributes && !\in_array($attribute, $allowedAttributes)) || !$this->isAllowedAttribute($resolvedClass, $attribute, $format, $context)) {
-                if (!($context[self::ALLOW_EXTRA_ATTRIBUTES] ?? $this->defaultContext[self::ALLOW_EXTRA_ATTRIBUTES])) {
+                if (!($context[self::ALLOW_EXTRA_ATTRIBUTES] ?? $this->defaultContext[self::ALLOW_EXTRA_ATTRIBUTES]) && !isset($excludedTypeProperties[$attribute])) {
                     $extraAttributes[] = $attribute;
                 }
 
                 continue;
             }
 
-            if ($attributeContext[self::DEEP_OBJECT_TO_POPULATE] ?? $this->defaultContext[self::DEEP_OBJECT_TO_POPULATE] ?? false) {
+            $types = $this->getTypes($resolvedClass, $attribute);
+
+            // normalizers without a type extractor may resolve types themselves and use the current value;
+            // ObjectNormalizer doesn't use it untyped, and reading it could call any method named after the attribute
+            if ((null !== $types || (null === $this->propertyTypeExtractor && !$this instanceof ObjectNormalizer)) && ($attributeContext[self::DEEP_OBJECT_TO_POPULATE] ?? $this->defaultContext[self::DEEP_OBJECT_TO_POPULATE] ?? false)) {
                 $discriminatorMapping = $this->classDiscriminatorResolver?->getMappingForMappedObject($object);
 
                 try {
@@ -414,8 +460,6 @@ abstract class AbstractObjectNormalizer extends AbstractNormalizer
                     }
                 }
             }
-
-            $types = $this->getTypes($resolvedClass, $attribute);
 
             if (null !== $types) {
                 try {
@@ -635,7 +679,8 @@ abstract class AbstractObjectNormalizer extends AbstractNormalizer
                     case Type::BUILTIN_TYPE_OBJECT:
                     case Type::BUILTIN_TYPE_RESOURCE:
                     case Type::BUILTIN_TYPE_STRING:
-                        if (('is_'.$builtinType)($data)) {
+                        // an object can be a collection of objects, but not one declared as an array
+                        if (('is_'.$builtinType)($data) && (Type::BUILTIN_TYPE_OBJECT !== $builtinType || Type::BUILTIN_TYPE_ARRAY !== $type->getBuiltinType())) {
                             return $data;
                         }
 
@@ -718,7 +763,13 @@ abstract class AbstractObjectNormalizer extends AbstractNormalizer
             return false === $this->typesCache[$key] ? null : $this->typesCache[$key];
         }
 
-        if (null !== $types = $this->propertyTypeExtractor->getTypes($currentClass, $attribute)) {
+        if (1000 < \count($this->typesCache)) {
+            // stop memory leak if there are many keys
+            $this->typesCache = \array_slice($this->typesCache, 500, null, true);
+        }
+
+        // asking PropertyInfo about attributes that the class doesn't have would fill its cache with each unknown key
+        if (null !== ($name = $this->getDeclaredAttributeName($currentClass, $attribute)) && null !== $types = $this->propertyTypeExtractor->getTypes($currentClass, $name)) {
             return $this->typesCache[$key] = $types;
         }
 
@@ -730,13 +781,42 @@ abstract class AbstractObjectNormalizer extends AbstractNormalizer
             }
 
             foreach ($discriminatorMapping->getTypesMapping() as $mappedClass) {
-                if (null !== $types = $this->propertyTypeExtractor->getTypes($mappedClass, $attribute)) {
+                if (null !== ($name = $this->getDeclaredAttributeName($mappedClass, $attribute)) && null !== $types = $this->propertyTypeExtractor->getTypes($mappedClass, $name)) {
                     return $this->typesCache[$key] = $types;
                 }
             }
         }
 
         $this->typesCache[$key] = false;
+
+        return null;
+    }
+
+    /**
+     * Returns the name of the property, getter, setter or constructor argument that the attribute refers to, as PropertyInfo lists it.
+     */
+    private function getDeclaredAttributeName(string $class, string $attribute): ?string
+    {
+        if (property_exists($class, $attribute)) {
+            return $attribute;
+        }
+
+        if (method_exists($class, '__construct')) {
+            foreach ((new \ReflectionMethod($class, '__construct'))->getParameters() as $parameter) {
+                if ($attribute === $parameter->name) {
+                    return $attribute;
+                }
+            }
+        }
+
+        foreach (['get', 'set'] as $prefix) {
+            if (method_exists($class, $prefix.$attribute)) {
+                // method names are case-insensitive, so the name is read from the method, the way ReflectionExtractor::getProperties() does
+                $name = substr((new \ReflectionMethod($class, $prefix.$attribute))->name, 3);
+
+                return property_exists($class, lcfirst($name)) || (!property_exists($class, $name) && !preg_match('/^[A-Z]{2,}/', $name)) ? lcfirst($name) : $name;
+            }
+        }
 
         return null;
     }
@@ -838,35 +918,6 @@ abstract class AbstractObjectNormalizer extends AbstractNormalizer
             if (null !== $discriminatorMapping = $this->classDiscriminatorResolver->getMappingForMappedObject($classOrObject)) {
                 $allowedAttributes[] = $attributesAsString ? $discriminatorMapping->getTypeProperty() : new AttributeMetadata($discriminatorMapping->getTypeProperty());
             }
-
-            // A class name can be denormalized into any of the mapped classes, so their attributes
-            // are all allowed. The class of an object is known and the others cannot be read from it.
-            if (!\is_object($classOrObject) && null !== $discriminatorMapping = $this->classDiscriminatorResolver->getMappingForClass($classOrObject)) {
-                $attributes = [];
-                $mappedClasses = array_values($discriminatorMapping->getTypesMapping());
-                $visited = [$classOrObject => true];
-
-                // Forcing extra attributes off makes the mapped classes return their attributes instead of false
-                $mappedContext = [self::ALLOW_EXTRA_ATTRIBUTES => false] + $context;
-
-                while (null !== $mappedClass = array_shift($mappedClasses)) {
-                    if (isset($visited[$mappedClass])) {
-                        continue;
-                    }
-                    $visited[$mappedClass] = true;
-
-                    $attributes[] = parent::getAllowedAttributes($mappedClass, $mappedContext, $attributesAsString);
-
-                    // Mapped classes can declare a discriminator map of their own
-                    if (null !== $nestedMapping = $this->classDiscriminatorResolver->getMappingForClass($mappedClass)) {
-                        $typeProperty = $nestedMapping->getTypeProperty();
-                        $attributes[] = [$attributesAsString ? $typeProperty : new AttributeMetadata($typeProperty)];
-                        $mappedClasses = array_merge($mappedClasses, array_values($nestedMapping->getTypesMapping()));
-                    }
-                }
-
-                $allowedAttributes = array_merge($allowedAttributes, ...$attributes);
-            }
         }
 
         return $allowedAttributes;
@@ -920,6 +971,7 @@ abstract class AbstractObjectNormalizer extends AbstractNormalizer
         unset($context['cache_key']); // avoid artificially different keys
         unset($context['not_normalizable_value_exceptions']); // grows with every collected error
         unset($context['debug_trace_id']); // unique per call when the serializer is traced
+        unset($context['deserialization_path']); // differs for each item of a collection
 
         try {
             return hash('xxh128', $format.serialize([
@@ -975,7 +1027,15 @@ abstract class AbstractObjectNormalizer extends AbstractNormalizer
     private function getMappedClass(array $data, string $class, ?string $format, array $context): string
     {
         if (null !== $object = $this->extractObjectToPopulate($class, $context, self::OBJECT_TO_POPULATE)) {
-            return $object::class;
+            $resolvedClass = ($this->objectClassResolver)($object);
+
+            if (!$object instanceof $resolvedClass) {
+                // instantiateObject() populates the object only when it's an instance of the returned class
+                return $object::class;
+            }
+
+            // Doctrine proxies declare public properties that the proxied class doesn't have
+            return $object::class === $resolvedClass && $object instanceof DoctrineProxy ? get_parent_class($object) : $resolvedClass;
         }
 
         if (!$mapping = $this->classDiscriminatorResolver?->getMappingForClass($class)) {

@@ -9502,6 +9502,13 @@ html:not([data-glpi-theme-dark="1"]) .tox .tox-listbox__select-label {
   cursor: default;
   flex: 1;
   margin: 0 4px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html:not([data-glpi-theme-dark="1"]) .tox .tox-listbox__menu .tox-menu {
+  box-sizing: border-box;
 }
 html:not([data-glpi-theme-dark="1"]) .tox .tox-listbox__select-chevron {
   align-items: center;
@@ -17048,6 +17055,13 @@ html[data-glpi-theme-dark="1"] .tox .tox-listbox__select-label {
   cursor: default;
   flex: 1;
   margin: 0 4px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html[data-glpi-theme-dark="1"] .tox .tox-listbox__menu .tox-menu {
+  box-sizing: border-box;
 }
 html[data-glpi-theme-dark="1"] .tox .tox-listbox__select-chevron {
   align-items: center;
@@ -22263,14 +22277,13 @@ expectations for forms tags and user mentions  */
   #itil-object-container.right-collapsed .itil-right-side #itil-data .accordion-collapse {
     display: none;
   }
-  #itil-object-container.right-collapsed .itil-right-side #itil-data .accordion-button::after {
-    display: none;
-  }
+  #itil-object-container.right-collapsed .itil-right-side #itil-data .accordion-button .accordion-button-toggle,
   #itil-object-container.right-collapsed .itil-right-side #itil-data .accordion-button .btn {
     display: none;
   }
   #itil-object-container.right-collapsed .itil-right-side .switch-panel-width {
-    display: inline-block;
+    display: inline-flex;
+    inset-inline-start: calc(var(--tblr-accordion-padding-x) - var(--tblr-btn-border-width) - var(--tblr-btn-padding-y) - (var(--tblr-btn-line-height) - 1.25em) / 2);
   }
   #itil-object-container.right-collapsed .itil-footer .timeline-buttons {
     flex: 1 1 auto;
@@ -22282,6 +22295,14 @@ expectations for forms tags and user mentions  */
   #itil-object-container.right-collapsed .itil-footer .collapse-panel {
     display: none;
   }
+}
+#itil-object-container .switch-panel-width .ti-caret-left-filled,
+#itil-object-container .collapse-panel .ti-caret-left-filled {
+  translate: 0.045em 0;
+}
+#itil-object-container .switch-panel-width .ti-caret-right-filled,
+#itil-object-container .collapse-panel .ti-caret-right-filled {
+  translate: -0.0425em 0;
 }
 
 @media (min-width: 992px) {

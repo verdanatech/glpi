@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInit39639ab3d3e6b672d3730e74464fea13
+class ComposerStaticInit1bfb5db3f89979c2fc20f7677cfad081
 {
     public static $files = array (
         '6e3fae29631ef280660b3cdad06f25a8' => __DIR__ . '/..' . '/symfony/deprecation-contracts/function.php',
@@ -2265,6 +2265,7 @@ class ComposerStaticInit39639ab3d3e6b672d3730e74464fea13
         'Glpi\\Progress\\ConsoleProgressIndicator' => __DIR__ . '/../..' . '/src/Glpi/Progress/ConsoleProgressIndicator.php',
         'Glpi\\Progress\\ProgressStorage' => __DIR__ . '/../..' . '/src/Glpi/Progress/ProgressStorage.php',
         'Glpi\\Progress\\StoredProgressIndicator' => __DIR__ . '/../..' . '/src/Glpi/Progress/StoredProgressIndicator.php',
+        'Glpi\\RichText\\HtmlParser' => __DIR__ . '/../..' . '/src/Glpi/RichText/HtmlParser.php',
         'Glpi\\RichText\\RichText' => __DIR__ . '/../..' . '/src/Glpi/RichText/RichText.php',
         'Glpi\\RichText\\UserMention' => __DIR__ . '/../..' . '/src/Glpi/RichText/UserMention.php',
         'Glpi\\Routing\\Attribute\\ItemtypeFormRoute' => __DIR__ . '/../..' . '/src/Glpi/Routing/Attribute/ItemtypeFormRoute.php',
@@ -3264,6 +3265,7 @@ class ComposerStaticInit39639ab3d3e6b672d3730e74464fea13
         'League\\CommonMark\\Delimiter\\Processor\\DelimiterProcessorCollection' => __DIR__ . '/..' . '/league/commonmark/src/Delimiter/Processor/DelimiterProcessorCollection.php',
         'League\\CommonMark\\Delimiter\\Processor\\DelimiterProcessorCollectionInterface' => __DIR__ . '/..' . '/league/commonmark/src/Delimiter/Processor/DelimiterProcessorCollectionInterface.php',
         'League\\CommonMark\\Delimiter\\Processor\\DelimiterProcessorInterface' => __DIR__ . '/..' . '/league/commonmark/src/Delimiter/Processor/DelimiterProcessorInterface.php',
+        'League\\CommonMark\\Delimiter\\Processor\\NonWrappingDelimiterProcessorInterface' => __DIR__ . '/..' . '/league/commonmark/src/Delimiter/Processor/NonWrappingDelimiterProcessorInterface.php',
         'League\\CommonMark\\Delimiter\\Processor\\StaggeredDelimiterProcessor' => __DIR__ . '/..' . '/league/commonmark/src/Delimiter/Processor/StaggeredDelimiterProcessor.php',
         'League\\CommonMark\\Environment\\Environment' => __DIR__ . '/..' . '/league/commonmark/src/Environment/Environment.php',
         'League\\CommonMark\\Environment\\EnvironmentAwareInterface' => __DIR__ . '/..' . '/league/commonmark/src/Environment/EnvironmentAwareInterface.php',
@@ -3428,6 +3430,7 @@ class ComposerStaticInit39639ab3d3e6b672d3730e74464fea13
         'League\\CommonMark\\Extension\\NormalizeHeadings\\NormalizeHeadingsProcessor' => __DIR__ . '/..' . '/league/commonmark/src/Extension/NormalizeHeadings/NormalizeHeadingsProcessor.php',
         'League\\CommonMark\\Extension\\SmartPunct\\DashParser' => __DIR__ . '/..' . '/league/commonmark/src/Extension/SmartPunct/DashParser.php',
         'League\\CommonMark\\Extension\\SmartPunct\\EllipsesParser' => __DIR__ . '/..' . '/league/commonmark/src/Extension/SmartPunct/EllipsesParser.php',
+        'League\\CommonMark\\Extension\\SmartPunct\\EscapedEllipsesParser' => __DIR__ . '/..' . '/league/commonmark/src/Extension/SmartPunct/EscapedEllipsesParser.php',
         'League\\CommonMark\\Extension\\SmartPunct\\Quote' => __DIR__ . '/..' . '/league/commonmark/src/Extension/SmartPunct/Quote.php',
         'League\\CommonMark\\Extension\\SmartPunct\\QuoteParser' => __DIR__ . '/..' . '/league/commonmark/src/Extension/SmartPunct/QuoteParser.php',
         'League\\CommonMark\\Extension\\SmartPunct\\QuoteProcessor' => __DIR__ . '/..' . '/league/commonmark/src/Extension/SmartPunct/QuoteProcessor.php',
@@ -3569,6 +3572,7 @@ class ComposerStaticInit39639ab3d3e6b672d3730e74464fea13
         'League\\Config\\SchemaBuilderInterface' => __DIR__ . '/..' . '/league/config/src/SchemaBuilderInterface.php',
         'League\\Csv\\AbstractCsv' => __DIR__ . '/..' . '/league/csv/src/AbstractCsv.php',
         'League\\Csv\\Bom' => __DIR__ . '/..' . '/league/csv/src/Bom.php',
+        'League\\Csv\\BomSkippingIterator' => __DIR__ . '/..' . '/league/csv/src/BomSkippingIterator.php',
         'League\\Csv\\Buffer' => __DIR__ . '/..' . '/league/csv/src/Buffer.php',
         'League\\Csv\\ByteSequence' => __DIR__ . '/..' . '/league/csv/src/ByteSequence.php',
         'League\\Csv\\CallbackStreamFilter' => __DIR__ . '/..' . '/league/csv/src/CallbackStreamFilter.php',
@@ -3576,6 +3580,7 @@ class ComposerStaticInit39639ab3d3e6b672d3730e74464fea13
         'League\\Csv\\CharsetConverter' => __DIR__ . '/..' . '/league/csv/src/CharsetConverter.php',
         'League\\Csv\\ColumnConsistency' => __DIR__ . '/..' . '/league/csv/src/ColumnConsistency.php',
         'League\\Csv\\EncloseField' => __DIR__ . '/..' . '/league/csv/src/EncloseField.php',
+        'League\\Csv\\EnumFormatter' => __DIR__ . '/..' . '/league/csv/src/EnumFormatter.php',
         'League\\Csv\\EscapeFormula' => __DIR__ . '/..' . '/league/csv/src/EscapeFormula.php',
         'League\\Csv\\Exception' => __DIR__ . '/..' . '/league/csv/src/Exception.php',
         'League\\Csv\\FragmentFinder' => __DIR__ . '/..' . '/league/csv/src/FragmentFinder.php',
@@ -3605,6 +3610,29 @@ class ComposerStaticInit39639ab3d3e6b672d3730e74464fea13
         'League\\Csv\\RdbmsResult' => __DIR__ . '/..' . '/league/csv/src/RdbmsResult.php',
         'League\\Csv\\Reader' => __DIR__ . '/..' . '/league/csv/src/Reader.php',
         'League\\Csv\\ResultSet' => __DIR__ . '/..' . '/league/csv/src/ResultSet.php',
+        'League\\Csv\\Schema\\BooleanField' => __DIR__ . '/..' . '/league/csv/src/Schema/BooleanField.php',
+        'League\\Csv\\Schema\\CallbackFieldParser' => __DIR__ . '/..' . '/league/csv/src/Schema/CallbackFieldParser.php',
+        'League\\Csv\\Schema\\CustomField' => __DIR__ . '/..' . '/league/csv/src/Schema/CustomField.php',
+        'League\\Csv\\Schema\\DateTimeField' => __DIR__ . '/..' . '/league/csv/src/Schema/DateTimeField.php',
+        'League\\Csv\\Schema\\EnumField' => __DIR__ . '/..' . '/league/csv/src/Schema/EnumField.php',
+        'League\\Csv\\Schema\\Field' => __DIR__ . '/..' . '/league/csv/src/Schema/Field.php',
+        'League\\Csv\\Schema\\FieldEvaluator' => __DIR__ . '/..' . '/league/csv/src/Schema/FieldEvaluator.php',
+        'League\\Csv\\Schema\\FieldList' => __DIR__ . '/..' . '/league/csv/src/Schema/FieldList.php',
+        'League\\Csv\\Schema\\FieldMetadata' => __DIR__ . '/..' . '/league/csv/src/Schema/FieldMetadata.php',
+        'League\\Csv\\Schema\\FieldParser' => __DIR__ . '/..' . '/league/csv/src/Schema/FieldParser.php',
+        'League\\Csv\\Schema\\FieldType' => __DIR__ . '/..' . '/league/csv/src/Schema/FieldType.php',
+        'League\\Csv\\Schema\\Inspector' => __DIR__ . '/..' . '/league/csv/src/Schema/Inspector.php',
+        'League\\Csv\\Schema\\JsonField' => __DIR__ . '/..' . '/league/csv/src/Schema/JsonField.php',
+        'League\\Csv\\Schema\\NumericField' => __DIR__ . '/..' . '/league/csv/src/Schema/NumericField.php',
+        'League\\Csv\\Schema\\Schema' => __DIR__ . '/..' . '/league/csv/src/Schema/Schema.php',
+        'League\\Csv\\Schema\\SetField' => __DIR__ . '/..' . '/league/csv/src/Schema/SetField.php',
+        'League\\Csv\\Schema\\StringConstraint' => __DIR__ . '/..' . '/league/csv/src/Schema/StringConstraint.php',
+        'League\\Csv\\Schema\\StringField' => __DIR__ . '/..' . '/league/csv/src/Schema/StringField.php',
+        'League\\Csv\\Schema\\StringLengthConstraint' => __DIR__ . '/..' . '/league/csv/src/Schema/StringLengthConstraint.php',
+        'League\\Csv\\Schema\\StructuredStringConstraint' => __DIR__ . '/..' . '/league/csv/src/Schema/StructuredStringConstraint.php',
+        'League\\Csv\\Schema\\TimeField' => __DIR__ . '/..' . '/league/csv/src/Schema/TimeField.php',
+        'League\\Csv\\Schema\\TimePadding' => __DIR__ . '/..' . '/league/csv/src/Schema/TimePadding.php',
+        'League\\Csv\\Schema\\TimePrecision' => __DIR__ . '/..' . '/league/csv/src/Schema/TimePrecision.php',
         'League\\Csv\\Serializer\\AfterMapping' => __DIR__ . '/..' . '/league/csv/src/Serializer/AfterMapping.php',
         'League\\Csv\\Serializer\\ArrayShape' => __DIR__ . '/..' . '/league/csv/src/Serializer/ArrayShape.php',
         'League\\Csv\\Serializer\\CallbackCasting' => __DIR__ . '/..' . '/league/csv/src/Serializer/CallbackCasting.php',
@@ -3639,6 +3667,7 @@ class ComposerStaticInit39639ab3d3e6b672d3730e74464fea13
         'League\\Csv\\UnableToProcessCsv' => __DIR__ . '/..' . '/league/csv/src/UnableToProcessCsv.php',
         'League\\Csv\\UnavailableFeature' => __DIR__ . '/..' . '/league/csv/src/UnavailableFeature.php',
         'League\\Csv\\UnavailableStream' => __DIR__ . '/..' . '/league/csv/src/UnavailableStream.php',
+        'League\\Csv\\Warning' => __DIR__ . '/..' . '/league/csv/src/Warning.php',
         'League\\Csv\\Writer' => __DIR__ . '/..' . '/league/csv/src/Writer.php',
         'League\\Csv\\XMLConverter' => __DIR__ . '/..' . '/league/csv/src/XMLConverter.php',
         'League\\Event\\BufferedEventDispatcher' => __DIR__ . '/..' . '/league/event/src/BufferedEventDispatcher.php',
@@ -6078,6 +6107,7 @@ class ComposerStaticInit39639ab3d3e6b672d3730e74464fea13
         'SoftwareVersion' => __DIR__ . '/../..' . '/src/SoftwareVersion.php',
         'SolutionTemplate' => __DIR__ . '/../..' . '/src/SolutionTemplate.php',
         'SolutionType' => __DIR__ . '/../..' . '/src/SolutionType.php',
+        'SortDirection' => __DIR__ . '/..' . '/league/csv/polyfill/SortDirection.php',
         'SourceSpan\\ConcreteFileSpan' => __DIR__ . '/..' . '/scssphp/source-span/src/ConcreteFileSpan.php',
         'SourceSpan\\FileLocation' => __DIR__ . '/..' . '/scssphp/source-span/src/FileLocation.php',
         'SourceSpan\\FileSpan' => __DIR__ . '/..' . '/scssphp/source-span/src/FileSpan.php',
@@ -6367,6 +6397,7 @@ class ComposerStaticInit39639ab3d3e6b672d3730e74464fea13
         'Symfony\\Component\\Cache\\Traits\\Relay\\Relay502Trait' => __DIR__ . '/..' . '/symfony/cache/Traits/Relay/Relay502Trait.php',
         'Symfony\\Component\\Cache\\Traits\\Relay\\Relay50Trait' => __DIR__ . '/..' . '/symfony/cache/Traits/Relay/Relay50Trait.php',
         'Symfony\\Component\\Cache\\Traits\\Relay\\Relay61Trait' => __DIR__ . '/..' . '/symfony/cache/Traits/Relay/Relay61Trait.php',
+        'Symfony\\Component\\Cache\\Traits\\Relay\\Relay62Trait' => __DIR__ . '/..' . '/symfony/cache/Traits/Relay/Relay62Trait.php',
         'Symfony\\Component\\Cache\\Traits\\Relay\\SwapdbTrait' => __DIR__ . '/..' . '/symfony/cache/Traits/Relay/SwapdbTrait.php',
         'Symfony\\Component\\Config\\Builder\\ClassBuilder' => __DIR__ . '/..' . '/symfony/config/Builder/ClassBuilder.php',
         'Symfony\\Component\\Config\\Builder\\ConfigBuilderGenerator' => __DIR__ . '/..' . '/symfony/config/Builder/ConfigBuilderGenerator.php',
@@ -6900,6 +6931,7 @@ class ComposerStaticInit39639ab3d3e6b672d3730e74464fea13
         'Symfony\\Component\\HtmlSanitizer\\TextSanitizer\\StringSanitizer' => __DIR__ . '/..' . '/symfony/html-sanitizer/TextSanitizer/StringSanitizer.php',
         'Symfony\\Component\\HtmlSanitizer\\TextSanitizer\\UrlSanitizer' => __DIR__ . '/..' . '/symfony/html-sanitizer/TextSanitizer/UrlSanitizer.php',
         'Symfony\\Component\\HtmlSanitizer\\Visitor\\AttributeSanitizer\\AttributeSanitizerInterface' => __DIR__ . '/..' . '/symfony/html-sanitizer/Visitor/AttributeSanitizer/AttributeSanitizerInterface.php',
+        'Symfony\\Component\\HtmlSanitizer\\Visitor\\AttributeSanitizer\\LinkTargetAttributeSanitizer' => __DIR__ . '/..' . '/symfony/html-sanitizer/Visitor/AttributeSanitizer/LinkTargetAttributeSanitizer.php',
         'Symfony\\Component\\HtmlSanitizer\\Visitor\\AttributeSanitizer\\MetaRefreshAttributeSanitizer' => __DIR__ . '/..' . '/symfony/html-sanitizer/Visitor/AttributeSanitizer/MetaRefreshAttributeSanitizer.php',
         'Symfony\\Component\\HtmlSanitizer\\Visitor\\AttributeSanitizer\\UrlAttributeSanitizer' => __DIR__ . '/..' . '/symfony/html-sanitizer/Visitor/AttributeSanitizer/UrlAttributeSanitizer.php',
         'Symfony\\Component\\HtmlSanitizer\\Visitor\\DomVisitor' => __DIR__ . '/..' . '/symfony/html-sanitizer/Visitor/DomVisitor.php',
@@ -7426,6 +7458,7 @@ class ComposerStaticInit39639ab3d3e6b672d3730e74464fea13
         'Symfony\\Component\\Routing\\Loader\\Configurator\\RouteConfigurator' => __DIR__ . '/..' . '/symfony/routing/Loader/Configurator/RouteConfigurator.php',
         'Symfony\\Component\\Routing\\Loader\\Configurator\\RoutingConfigurator' => __DIR__ . '/..' . '/symfony/routing/Loader/Configurator/RoutingConfigurator.php',
         'Symfony\\Component\\Routing\\Loader\\Configurator\\Traits\\AddTrait' => __DIR__ . '/..' . '/symfony/routing/Loader/Configurator/Traits/AddTrait.php',
+        'Symfony\\Component\\Routing\\Loader\\Configurator\\Traits\\GlobResourceTrait' => __DIR__ . '/..' . '/symfony/routing/Loader/Configurator/Traits/GlobResourceTrait.php',
         'Symfony\\Component\\Routing\\Loader\\Configurator\\Traits\\HostTrait' => __DIR__ . '/..' . '/symfony/routing/Loader/Configurator/Traits/HostTrait.php',
         'Symfony\\Component\\Routing\\Loader\\Configurator\\Traits\\LocalizedRouteTrait' => __DIR__ . '/..' . '/symfony/routing/Loader/Configurator/Traits/LocalizedRouteTrait.php',
         'Symfony\\Component\\Routing\\Loader\\Configurator\\Traits\\PrefixTrait' => __DIR__ . '/..' . '/symfony/routing/Loader/Configurator/Traits/PrefixTrait.php',
@@ -7804,6 +7837,7 @@ class ComposerStaticInit39639ab3d3e6b672d3730e74464fea13
         'Twig\\ExpressionParser\\PrefixExpressionParserInterface' => __DIR__ . '/..' . '/twig/twig/src/ExpressionParser/PrefixExpressionParserInterface.php',
         'Twig\\ExpressionParser\\Prefix\\GroupingExpressionParser' => __DIR__ . '/..' . '/twig/twig/src/ExpressionParser/Prefix/GroupingExpressionParser.php',
         'Twig\\ExpressionParser\\Prefix\\LiteralExpressionParser' => __DIR__ . '/..' . '/twig/twig/src/ExpressionParser/Prefix/LiteralExpressionParser.php',
+        'Twig\\ExpressionParser\\Prefix\\SpreadExpressionParser' => __DIR__ . '/..' . '/twig/twig/src/ExpressionParser/Prefix/SpreadExpressionParser.php',
         'Twig\\ExpressionParser\\Prefix\\UnaryOperatorExpressionParser' => __DIR__ . '/..' . '/twig/twig/src/ExpressionParser/Prefix/UnaryOperatorExpressionParser.php',
         'Twig\\ExtensionSet' => __DIR__ . '/..' . '/twig/twig/src/ExtensionSet.php',
         'Twig\\Extension\\AbstractExtension' => __DIR__ . '/..' . '/twig/twig/src/Extension/AbstractExtension.php',
@@ -7829,6 +7863,7 @@ class ComposerStaticInit39639ab3d3e6b672d3730e74464fea13
         'Twig\\Extra\\Markdown\\MarkdownInterface' => __DIR__ . '/..' . '/twig/markdown-extra/MarkdownInterface.php',
         'Twig\\Extra\\Markdown\\MarkdownRuntime' => __DIR__ . '/..' . '/twig/markdown-extra/MarkdownRuntime.php',
         'Twig\\Extra\\Markdown\\MichelfMarkdown' => __DIR__ . '/..' . '/twig/markdown-extra/MichelfMarkdown.php',
+        'Twig\\Extra\\Markdown\\TempestMarkdown' => __DIR__ . '/..' . '/twig/markdown-extra/TempestMarkdown.php',
         'Twig\\Extra\\String\\StringExtension' => __DIR__ . '/..' . '/twig/string-extra/StringExtension.php',
         'Twig\\FileExtensionEscapingStrategy' => __DIR__ . '/..' . '/twig/twig/src/FileExtensionEscapingStrategy.php',
         'Twig\\Lexer' => __DIR__ . '/..' . '/twig/twig/src/Lexer.php',
@@ -7940,6 +7975,7 @@ class ComposerStaticInit39639ab3d3e6b672d3730e74464fea13
         'Twig\\Node\\Expression\\Test\\DefinedTest' => __DIR__ . '/..' . '/twig/twig/src/Node/Expression/Test/DefinedTest.php',
         'Twig\\Node\\Expression\\Test\\DivisiblebyTest' => __DIR__ . '/..' . '/twig/twig/src/Node/Expression/Test/DivisiblebyTest.php',
         'Twig\\Node\\Expression\\Test\\EvenTest' => __DIR__ . '/..' . '/twig/twig/src/Node/Expression/Test/EvenTest.php',
+        'Twig\\Node\\Expression\\Test\\NonStringCoercingInputTest' => __DIR__ . '/..' . '/twig/twig/src/Node/Expression/Test/NonStringCoercingInputTest.php',
         'Twig\\Node\\Expression\\Test\\NullTest' => __DIR__ . '/..' . '/twig/twig/src/Node/Expression/Test/NullTest.php',
         'Twig\\Node\\Expression\\Test\\OddTest' => __DIR__ . '/..' . '/twig/twig/src/Node/Expression/Test/OddTest.php',
         'Twig\\Node\\Expression\\Test\\SameasTest' => __DIR__ . '/..' . '/twig/twig/src/Node/Expression/Test/SameasTest.php',
@@ -8307,11 +8343,11 @@ class ComposerStaticInit39639ab3d3e6b672d3730e74464fea13
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInit39639ab3d3e6b672d3730e74464fea13::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInit39639ab3d3e6b672d3730e74464fea13::$prefixDirsPsr4;
-            $loader->fallbackDirsPsr4 = ComposerStaticInit39639ab3d3e6b672d3730e74464fea13::$fallbackDirsPsr4;
-            $loader->prefixesPsr0 = ComposerStaticInit39639ab3d3e6b672d3730e74464fea13::$prefixesPsr0;
-            $loader->classMap = ComposerStaticInit39639ab3d3e6b672d3730e74464fea13::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInit1bfb5db3f89979c2fc20f7677cfad081::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInit1bfb5db3f89979c2fc20f7677cfad081::$prefixDirsPsr4;
+            $loader->fallbackDirsPsr4 = ComposerStaticInit1bfb5db3f89979c2fc20f7677cfad081::$fallbackDirsPsr4;
+            $loader->prefixesPsr0 = ComposerStaticInit1bfb5db3f89979c2fc20f7677cfad081::$prefixesPsr0;
+            $loader->classMap = ComposerStaticInit1bfb5db3f89979c2fc20f7677cfad081::$classMap;
 
         }, null, ClassLoader::class);
     }

@@ -42,6 +42,7 @@ use Glpi\Form\Migration\FormMigration;
 use Glpi\Marketplace\Controller;
 use Glpi\Migration\GenericobjectPluginMigration;
 use Glpi\Plugin\Hooks;
+use Glpi\Security\TOTPManager;
 use Glpi\System\HousekeepingCron;
 use Glpi\System\Requirement\PhpSupportedVersion;
 use Glpi\System\Requirement\SessionsSecurityConfiguration;
@@ -602,6 +603,30 @@ class Central extends CommonGLPI
                     __s('The %s variable is unsafe. It should not be used for authentication.'),
                     htmlescape($sso_variable->getName()),
                 )
+                    . ' '
+                    . sprintf(
+                        '<a href="%s">%s</a>',
+                        htmlescape($CFG_GLPI['root_doc'] . '/front/auth.others.php'),
+                        __s('See configuration')
+                    );
+            }
+
+            if (
+                $CFG_GLPI['enable_api_login_credentials']
+                && !$CFG_GLPI['refuse_password_login_for_2fa_users']
+                && (new TOTPManager())->is2FAUsed()
+            ) {
+                $messages['warnings'][] = __s('The legacy API does not support the 2FA authentication. Therefore, enabling the login with credentials option is discouraged when the 2FA is active.')
+                    . ' '
+                    . sprintf(
+                        '<a href="%s">%s</a>',
+                        htmlescape($CFG_GLPI['root_doc'] . '/front/config.form.php?forcetab=Config$8'),
+                        __s('See configuration')
+                    );
+            }
+
+            if ($CFG_GLPI['cas_host'] !== '' && ($CFG_GLPI['cas_certificate_filepath'] ?? '') === '') {
+                $messages['warnings'][] = __s('No certificate has been configured in the CAS authentication settings. As a result, the authentication flow is not protected against man-in-the-middle attacks, which could allow a malicious actor to bypass authentication with the CAS server.')
                     . ' '
                     . sprintf(
                         '<a href="%s">%s</a>',

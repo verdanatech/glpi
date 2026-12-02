@@ -1004,8 +1004,11 @@ class User extends CommonDBTM implements TreeBrowseInterface
             $input["profiles_id"] = 0;
         }
 
+        // Reset tokens are written only by the password reset flow, which writes them directly.
+        unset($input['password_forget_token'], $input['password_forget_token_date']);
+
         $glpi_key = new GLPIKey();
-        foreach (['api_token', 'cookie_token', 'password_forget_token', 'personal_token'] as $token_field) {
+        foreach (['api_token', 'cookie_token', 'personal_token'] as $token_field) {
             if (
                 array_key_exists($token_field, $input)
                 && $input[$token_field] !== null
@@ -1017,6 +1020,36 @@ class User extends CommonDBTM implements TreeBrowseInterface
 
         if (isset($input['use_mode']) && !Config::canUpdate()) {
             unset($input['use_mode']);
+        }
+
+        // Restrict the requested authorization scope to the creator's own entities.
+        // Done on the raw input so that authorizations granted afterwards by right
+        // rules, which may legitimately target any entity, are left untouched.
+        if (
+            Session::getLoginUserID() !== false
+            && !Session::isCron()
+            && !Session::isInventory()
+            && !Session::isRightChecksDisabled()
+        ) {
+            // Normalize first: the checked value must be the stored value.
+            if (isset($input['_entities_id'])) {
+                $input['_entities_id'] = (int) $input['_entities_id'];
+            }
+            if (isset($input['_is_recursive'])) {
+                $input['_is_recursive'] = (int) (bool) $input['_is_recursive'];
+            }
+            $entity = $input['_entities_id'] ?? (int) ($_SESSION['glpiactive_entity'] ?? 0);
+            if (
+                (isset($input['_entities_id']) && !Session::haveAccessToEntity($entity))
+                || (!empty($input['_is_recursive']) && !Session::haveRecursiveAccessToEntity($entity))
+            ) {
+                Session::addMessageAfterRedirect(
+                    __s("You don't have permission to perform this action."),
+                    false,
+                    ERROR
+                );
+                return false;
+            }
         }
 
         return $input;
@@ -1072,6 +1105,24 @@ class User extends CommonDBTM implements TreeBrowseInterface
                 // Default right as dynamic. If dynamic rights are set it will disappear.
                 $affectation['is_dynamic'] = 1;
                 $affectation['is_default_profile'] = 1;
+
+                // The default profile is granted on behalf of the creating user:
+                // it must not have more rights than their own.
+                if (
+                    $profile
+                    && Session::getLoginUserID() !== false
+                    && !Session::isCron()
+                    && !Session::isInventory()
+                    && !Session::isRightChecksDisabled()
+                    && !Profile::currentUserHaveMoreRightThan([$profile])
+                ) {
+                    Session::addMessageAfterRedirect(
+                        __s('The default profile has more rights than yours, it has not been assigned.'),
+                        false,
+                        WARNING
+                    );
+                    $profile = 0;
+                }
             }
 
             if ($profile) {
@@ -1223,18 +1274,14 @@ class User extends CommonDBTM implements TreeBrowseInterface
                         && $this->validatePassword($input["password"] ?? '', $password_errors)
                         // Compared as integers: a loose comparison would let a non-numeric value (e.g. a JSON `true`
                         // sent through the API) match any logged-in user ID.
-                        && ((Session::getLoginUserID() !== false && (int) $input['id'] === (int) Session::getLoginUserID())
-                        || $this->currentUserHaveMoreRightThan($input['id'])
-                        // Permit to change password with token and email
-                        // The token must be a non-empty string compared strictly: a non-string value (e.g. a JSON `true`
-                        // sent through the API) would otherwise loosely match any token.
-                        || (
-                            isset($this->fields['password_forget_token'])
-                            && is_string($input['password_forget_token'] ?? null)
-                            && $input['password_forget_token'] !== ''
-                            && hash_equals((string) $glpi_key->decrypt($this->fields['password_forget_token']), $input['password_forget_token'])
-                            && (strtotime($_SESSION["glpi_currenttime"]) < strtotime($this->fields['password_forget_token_date']))
-                        ))
+                        && (
+                            (Session::getLoginUserID() !== false && (int) $input['id'] === (int) Session::getLoginUserID())
+                            || $this->currentUserHaveMoreRightThan($input['id'])
+                            // Permit to change password with token and email
+                            // The token must be a non-empty string compared strictly: a non-string value (e.g. a JSON `true`
+                            // sent through the API) would otherwise loosely match any token.
+                            || $this->hasValidPasswordResetInput($input)
+                        )
                     ) {
                         $input["password"]
                         = Auth::getPasswordHash($input["password"]);
@@ -1277,6 +1324,39 @@ class User extends CommonDBTM implements TreeBrowseInterface
         }
 
         if (
+            // User is updating his own password
+            isset($input["password"])
+            && (int) $input['id'] === Session::getLoginUserID()
+            // No need for the current password if the user is going through the password reset form.
+            && !$this->hasValidPasswordResetInput($input)
+        ) {
+            // Current password must be supplied
+            $current_password = $input['current_password'] ?? null;
+            if ($current_password === null || !is_string($current_password)) {
+                Session::addMessageAfterRedirect(
+                    __s('You must input your current password.'),
+                    false,
+                    ERROR
+                );
+                return false;
+            }
+
+            $stored_password_hash = $this->fields['password'];
+            if (!Auth::checkPassword($current_password, $stored_password_hash)) {
+                Session::addMessageAfterRedirect(
+                    __s('The current password does not match.'),
+                    false,
+                    ERROR
+                );
+                return false;
+            }
+        }
+        unset($input['current_password']);
+
+        // Reset tokens are written only by the password reset flow, which writes them directly.
+        unset($input['password_forget_token'], $input['password_forget_token_date']);
+
+        if (
             Session::getLoginUserID() !== false
             && ((int) $input['id']) !== Session::getLoginUserID()
         ) {
@@ -1288,7 +1368,6 @@ class User extends CommonDBTM implements TreeBrowseInterface
                 '_reset_api_token',
                 '_regenerate_api_token',
                 'cookie_token',
-                'password_forget_token',
                 'personal_token',
                 '_reset_personal_token',
 
@@ -1350,6 +1429,35 @@ class User extends CommonDBTM implements TreeBrowseInterface
                     );
                     return false;
                 }
+            }
+        } elseif (Session::getLoginUserID() !== false && $this->must_process_ruleright !== true) {
+            // Security checks to prevent a user to bypass the 2FA enforcement of their own account
+            // without having the rights to manage it.
+            // They are not done when the update results from an authentication process (e.g. LDAP synchronisation at login).
+            $protected_input_keys = [];
+            if (!Session::haveRight(self::$rightname, self::UPDATEAUTHENT)) {
+                $protected_input_keys[] = '2fa_unenforced';
+            }
+            $ignored_fields = [];
+            foreach ($protected_input_keys as $input_key) {
+                if (
+                    array_key_exists($input_key, $input)
+                    && !$this->isSameScalarValue($input[$input_key], $this->getField($input_key))
+                ) {
+                    $ignored_fields[] = $input_key;
+                }
+                unset($input[$input_key]);
+            }
+            if ($ignored_fields !== []) {
+                Session::addMessageAfterRedirect(
+                    sprintf(
+                        __s('You are not allowed to update the following fields: %s'),
+                        htmlescape(implode(', ', $ignored_fields))
+                    ),
+                    false,
+                    ERROR
+                );
+                return false;
             }
         }
 
@@ -1531,7 +1639,7 @@ class User extends CommonDBTM implements TreeBrowseInterface
             );
         }
 
-        foreach (['api_token', 'cookie_token', 'password_forget_token', 'personal_token'] as $token_field) {
+        foreach (['api_token', 'cookie_token', 'personal_token'] as $token_field) {
             if (
                 array_key_exists($token_field, $input)
                 && $input[$token_field] !== null
@@ -1542,6 +1650,25 @@ class User extends CommonDBTM implements TreeBrowseInterface
         }
 
         return $input;
+    }
+
+    /** @param array<string, mixed> $input */
+    private function hasValidPasswordResetInput(array $input): bool
+    {
+        $glpi_key = new GLPIKey();
+
+        $token = $this->fields['password_forget_token'] ?? null;
+        $supplied_token = $input['password_forget_token'] ?? null;
+        $max_date = $this->fields['password_forget_token_date'] ?? null;
+
+        return is_string($token)
+            && $token !== ''
+            && is_string($supplied_token)
+            && $supplied_token !== ''
+            && hash_equals((string) $glpi_key->decrypt($token), $supplied_token)
+            && $max_date !== null
+            && strtotime($_SESSION["glpi_currenttime"]) < strtotime($max_date)
+        ;
     }
 
 
@@ -3496,7 +3623,10 @@ HTML;
                     $status = MassiveAction::ACTION_OK;
                     foreach ($emails as $email) {
                         // Delete each emails found
-                        if (!(new UserEmail())->delete(['id' => $email['id']])) {
+                        $useremail = new UserEmail();
+                        if (!$useremail->can($email['id'], PURGE)) {
+                            $status = MassiveAction::ACTION_NORIGHT;
+                        } elseif (!$useremail->delete(['id' => $email['id']])) {
                             $status = MassiveAction::ACTION_KO;
                         }
                     }
@@ -7439,6 +7569,12 @@ HTML;
                 ERROR
             );
             unset($input['pdffont']);
+        }
+
+        if ($this->must_process_ruleright !== true) {
+            // `_ldap_rules` and `_groups` carry the result of the authorization rules and of the directory groups lookup.
+            // They must only be accepted when set by these processes, never from a user input.
+            unset($input['_ldap_rules'], $input['_groups']);
         }
 
         return $input;
