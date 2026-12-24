@@ -729,6 +729,7 @@ class Auth extends CommonGLPI
 
                             if (self::checkPassword($cookie_token, $hash)) {
                                 $this->user->fields['name'] = $user->fields['name'];
+                                $this->user->fields['id']   = $user->getID();
                                 // Use current time as session time may not be initialized yet or may be from previous session
                                 $user->update(['id' => $user->getID(), 'last_login' => date("Y-m-d H:i:s")]);
                                 return true;
@@ -866,7 +867,11 @@ class Auth extends CommonGLPI
                 // Used for log when login process failed
                 $login_name                        = $this->user->fields['name'];
                 $this->auth_succeded               = true;
-                $this->user_present                = $this->user->getFromDBbyName($login_name);
+                // The cookie token was validated against one account ID: keep that account,
+                // as the login alone may match several accounts (distinct auths_id).
+                $this->user_present                = $this->auth_type === self::COOKIE
+                    ? $this->user->getFromDB($this->user->fields['id'])
+                    : $this->user->getFromDBbyName($login_name);
                 $this->extauth                     = 1;
                 $user_dn                           = false;
 
